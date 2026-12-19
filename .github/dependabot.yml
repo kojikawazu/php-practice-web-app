@@ -34,3 +34,34 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+
+  # 3 アプリの composer.json / composer.lock。
+  #
+  # ci.yml の composer audit は、依存が変わると 3 アプリすべてを検査する。PR が
+  # 1 アプリ × 1 パッケージに分かれると、その PR が直していない脆弱性が残って
+  # 必ず落ちる（issue #154 / #185）。audit と同じ 3 アプリを 1 本の PR にまとめる。
+  - package-ecosystem: composer
+    directories:
+      - "/apps/laminas"
+      - "/apps/laravel-api"
+      - "/apps/laravel-fullstack"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    # 既定では直接依存しか更新されない。audit で見つかる脆弱性の多くは
+    # symfony/* や guzzle などの間接依存にあるため、すべてを対象にする。
+    allow:
+      - dependency-type: all
+    # メジャー更新は破壊的変更の確認が要るため手動で行う（脆弱性の修正は対象外にならない）
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      composer-minor-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      composer-security:
+        applies-to: security-updates
+        patterns: ["*"]
